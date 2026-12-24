@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>터지</title>
+<title>국립공주대학교 지리학과 지리소통부</title>
+<meta property="og:title" content="국립공주대학교 지리학과 지리소통부">
+<meta property="og:site_name" content="국립공주대학교 지리학과 지리소통부">
+<meta property="og:type" content="website">
+<meta property="og:description" content="지리학과 소식지 터지와 Our Space">
+<meta name="description" content="지리학과 소식지 터지와 Our Space">
 <meta name="claude:search" content="국립공주대학교 지리학과 소식지 터지를 학기별로 폰과 PC에서 읽는 웹진. 왼쪽 위 버튼으로 여는 글 목록에서 답사기와 수업 이야기, 학생회 인사말을 골라 읽고 이전 글과 다음 글로 넘어간다. Our Space에서는 행성을 하나 골라 익명으로 글을 남기고, 모인 행성을 눌러 글을 읽는다. 첫 화면에서는 흐린 바다 사진 위로 점으로 그린 나침반 로고의 방위 눈금이 돌다가 북쪽을 찾아 멈춘다. 학과 매거진, 뉴스레터.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -447,7 +452,7 @@ cov.addEventListener('click',e=>{if(location.hash==='#list'&&!pan.contains(e.tar
 const show=()=>{const n=V.find(v=>v.id===location.hash.slice(1))||home;
  if(n.querySelector('.head'))document.getElementById('issue1').open=true;
  V.forEach(v=>v.hidden=v!==n);cur=n;
- document.title=n===home?base:n.dataset.t+' | 터지';
+ document.title=n===home?base:n.dataset.t+' | 국립공주대학교 지리학과 지리소통부';
  scrollTo(0,0);
  const o=n===home&&location.hash==='#list',was=cov.classList.contains('open');cov.classList.toggle('open',o);ob.setAttribute('aria-expanded',o);
  if(o){pan.scrollTop=pt;if(!was)cb.focus({preventScroll:true})}else if(was&&n===home)ob.focus({preventScroll:true})};
