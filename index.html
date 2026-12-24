@@ -613,19 +613,28 @@ for (let i = 0; i < 4200; i++) {
 }
 for (let i = 0; i < 260; i++) STAR.push([rnd(i, 1, 51), rnd(i, 2, 51), .4 + rnd(i, 3, 51) ** 4 * 1.7, rnd(i, 4, 51)]);
 const grow = id => .62 + rnd(id, 9, 71) * .32;
-// 행성 자리: 첫 글이 가운데, 그다음 글부터 안쪽 궤도를 차례로 채운다. 궤도 간격보다 작게 그려 겹치지 않는다.
-const seats = k => k ? Math.floor(4.3 * k + .8) : 1;
+// 행성 자리: 첫 글이 가운데, 나중 글일수록 바깥. 화면에 고르게 흩어 놓고, 가장 가까운 두 행성 사이에도 행성 하나가 들어갈 만큼 띄운다.
 const arrange = () => {
   const n = items.length; if (!n || !rad) return;
-  const ring = []; for (let k = 0, m = n; m > 0; k++) { const q = Math.min(m, seats(k)); ring.push(q); m -= q; }
-  const K = ring.length - 1, gap = Math.min(W < 600 ? 64 : 78, rad / (K + .4));
-  orbit = ring.map((_, k) => k * gap); goal = [];
-  ring.forEach((q, k) => { for (let h = 0; h < q; h++) { const o = items[goal.length]; goal.push([k, rnd(k, 3, 81) * 6.283 + (h + (rnd(o.i, 4, 82) - .5) * (k > 1 ? .16 : 0)) / q * 6.283, gap * .76 * Math.min(1, SIZE[o.p] * grow(o.i))]); } });
-  while (phase.length <= K) phase.push(0);
-  goal.forEach(([k, a, w], h) => { const id = items[h].i; if (!at[id]) at[id] = [k * gap, a + phase[k], w]; });
+  const far = (W < 600 ? 74 : 96) * Math.sqrt(n), RX = Math.min(W / 2 - (W < 600 ? 34 : 90), far), RY = Math.min(H * .295, far);
+  span = Math.max(RX, RY);
+  goal = items.map((o, k) => {
+    if (n === 1) return [0, 0, 0];
+    const q = k ? Math.sqrt((k + .5) / n) : 0, a = k * 2.39996 + 1.1 + (rnd(o.i, 3, 81) - .5) * .5;
+    return [Math.cos(a) * q * RX, Math.sin(a) * q * RY, 0];
+  });
+  const want = Math.sqrt(Math.PI * RX * RY / n) * 1.02;
+  const pairs = f => { for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) f(goal[a], goal[b]); };
+  for (let t = Math.min(120, Math.ceil(2.4e7 / (n * n))); t--;) {
+    pairs((A, B) => { const dx = B[0] - A[0], dy = B[1] - A[1], d2 = dx * dx + dy * dy; if (d2 < want * want) { const d = Math.sqrt(d2) || .01, m = (want - d) / d * .25; A[0] -= dx * m; A[1] -= dy * m; B[0] += dx * m; B[1] += dy * m; } });
+    for (const g of goal) { const e = Math.hypot(g[0] / RX, g[1] / RY); if (e > 1) { g[0] /= e; g[1] /= e; } }
+  }
+  let near2 = 1e9; pairs((A, B) => { const d = (B[0] - A[0]) ** 2 + (B[1] - A[1]) ** 2; if (d < near2) near2 = d; });
+  const big = Math.min(W < 600 ? 58 : 74, Math.sqrt(near2) * .5);
+  goal.forEach((g, k) => { const o = items[k]; g[2] = big * Math.min(1, SIZE[o.p] * grow(o.i)); if (!at[o.i]) at[o.i] = g.slice(); });
 };
 
-let W = 0, H = 0, D = 1, rad = 0, flat = .6, tilt = -.42, turn = 0, dusty = 1, goal = [], orbit = [], phase = [0], at = {}, zoom = 1, px = 0, py = 0, aim = null, items = [], pos = [], sel = -1, born = {}, raf = 0, last = 0, on = false;
+let W = 0, H = 0, D = 1, rad = 0, flat = .6, tilt = -.42, turn = 0, dusty = 1, goal = [], span = 0, at = {}, zoom = 1, px = 0, py = 0, aim = null, items = [], pos = [], sel = -1, born = {}, raf = 0, last = 0, on = false;
 const cy = () => H * .53;
 const project = (r, a) => {
   const x = Math.cos(a + turn) * r * rad * 1.2, y = Math.sin(a + turn) * r * rad * 1.2 * flat;
@@ -652,16 +661,14 @@ const draw = now => {
   c.globalAlpha = 1;
   }
   pos = [];
-  if (items.length && orbit.length) {
+  if (items.length && goal.length) {
     if (aim) { px += (aim[0] - px) * .16; py += (aim[1] - py) * .16; }
     const X = W / 2 + px, Y = cy() + py, ease = calm.matches ? 1 : .09;
-    c.strokeStyle = `rgba(150,184,240,${.2 * (1 - dusty)})`; c.lineWidth = 1;
-    for (const q of orbit) if (q) { c.beginPath(); c.arc(X, Y, q * zoom, 0, 7); c.stroke(); }
     items.forEach((o, i) => {
       const g = goal[i], p = at[o.i]; if (!g || !p) return;
-      let d = (g[1] + phase[g[0]] - p[1]) % 6.28319; if (d > 3.14159) d -= 6.28319; if (d < -3.14159) d += 6.28319;
-      p[0] += (orbit[g[0]] - p[0]) * ease; p[1] += Math.abs(d) < .06 ? d : d * ease; p[2] += (g[2] - p[2]) * ease;
-      let x = X + Math.cos(p[1]) * p[0] * zoom, y = Y + Math.sin(p[1]) * p[0] * zoom, w = p[2] * zoom;
+      for (let k = 0; k < 3; k++) p[k] += (g[k] - p[k]) * ease;
+      const f = calm.matches ? 0 : p[2] * .09, s1 = now / 2600 + rnd(o.i, 6, 83) * 6.3, s2 = now / 3300 + rnd(o.i, 7, 83) * 6.3;
+      let x = X + (p[0] + Math.sin(s1) * f) * zoom, y = Y + (p[1] + Math.cos(s2) * f) * zoom, w = p[2] * zoom;
       const age = born[o.i] ? (now - born[o.i]) / 1600 : 1;
       if (age < 1 && !calm.matches) { const e = 1 - (1 - age) ** 3; x = W / 2 + (x - W / 2) * e; y = H * .96 + (y - H * .96) * e; w = w * e + 120 * (1 - e); } else delete born[o.i];
       pos[i] = [x, y, w]; if (i !== sel && x > -w && x < W + w && y > -w && y < H + w) stamp(c, o.p, x, y, w);
@@ -672,7 +679,7 @@ const draw = now => {
     stamp(c, items[sel].p, x, y, z); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, z * .56 + 3, 0, 7); c.stroke();
   }
 };
-const loop = t => { raf = 0; if (!on || document.hidden) return; if (t - last > 40) { const dt = Math.min(t - last, 100); if (!calm.matches && sel < 0) { turn += dt * .00003; if (zoom < 1.4) phase.forEach((_, k) => { phase[k] += dt * .00016 / (1 + k * .55); }); } if (items.length) dusty = Math.max(0, dusty - Math.min(t - last, 100) / 1300); last = t; draw(t); } if (!calm.matches || Object.keys(born).length) raf = requestAnimationFrame(loop); };
+const loop = t => { raf = 0; if (!on || document.hidden) return; if (t - last > 40) { const dt = Math.min(t - last, 100); if (!calm.matches && sel < 0) { turn += dt * .00003;  } if (items.length) dusty = Math.max(0, dusty - Math.min(t - last, 100) / 1300); last = t; draw(t); } if (!calm.matches || Object.keys(born).length) raf = requestAnimationFrame(loop); };
 const run = () => { if (on && !raf) raf = requestAnimationFrame(loop); };
 
 // ---------- 저장 ----------
@@ -743,7 +750,7 @@ $('note-close').onclick = () => { close(); $('space-add').focus(); };
 $('say-close').onclick = () => { close(); $('space-add').focus(); };
 const near = e => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let k = -1, m = 1e9; pos.forEach((q, i) => { if (!q) return; const d = Math.hypot(q[0] - x, q[1] - y) - q[2] * .4; if (d < m) { m = d; k = i; } }); return m < 16 ? k : -1; };
 // 확대와 이동: 두 손가락, 휠, 두 번 누르기, 버튼
-const hold = () => { zoom = Math.max(1, Math.min(9, zoom)); const m = Math.max(0, rad * zoom - Math.min(W, H) * .22) * (zoom > 1 ? 1 : 0); const d = Math.hypot(px, py); if (d > m) { px *= m / d || 0; py *= m / d || 0; } view.classList.toggle('near', zoom > 1.15); $('zoom-out').disabled = zoom <= 1; $('zoom-in').disabled = zoom >= 9; };
+const hold = () => { zoom = Math.max(1, Math.min(9, zoom)); const m = Math.max(0, span * zoom - Math.min(W, H) * .22) * (zoom > 1 ? 1 : 0); const d = Math.hypot(px, py); if (d > m) { px *= m / d || 0; py *= m / d || 0; } view.classList.toggle('near', zoom > 1.15); $('zoom-out').disabled = zoom <= 1; $('zoom-in').disabled = zoom >= 9; };
 const scale = (f, x = W / 2, y = cy()) => { aim = null; const z = Math.max(1, Math.min(9, zoom * f)), k = z / zoom, dx = x - W / 2, dy = y - cy(); px = dx - (dx - px) * k; py = dy - (dy - py) * k; zoom = z; hold(); draw(performance.now()); };
 const center = () => { const p = pos[sel]; if (!p || zoom <= 1.05) { aim = null; return; } aim = [px - (p[0] - W / 2), py - (p[1] - H * .4)]; run(); };
 $('zoom-in').onclick = () => scale(1.6); $('zoom-out').onclick = () => scale(1 / 1.6);
