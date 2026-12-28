@@ -154,7 +154,7 @@ let last=0;function loop(t){requestAnimationFrame(loop);t/=1000;const dt=Math.mi
   for(const q of nap){const a=sm(clamp((now-q.t)/.9,0,1)),z=s*(.2+q.d*.3),y=hz+H*.028+q.d*H*.1,F=z*1.05;g.globalAlpha=a;g.save();g.translate(q.x,y);if(q.f)g.scale(-1,1);g.scale(1,1+Math.sin(now*1.3+q.x)*.012);g.drawImage(SM[q.k],-F*.47,-F*.86,F,F);g.restore();
     const gw=F*1.15,sx=(q.x*7)%1700;g.drawImage(I.grass,sx,20,gw/(z*.0062),110,q.x-gw/2,y-F*.13,gw,F*.24);g.globalAlpha=1}
   const v=speed();
-  if(mode=='title'){const P=3.6,c=(now%P)/P,X=-s+(W+s*2)*c,L=u*.36,p=(X-fx)/L+.5,h=p>0&&p<1?4*p*(1-p)*s*.95:0,k=['cream','red','cream','stripe','cream','knit','cream','dot'][Math.floor(now/P)%8];shadow(X,h,s);fence();sheep(X,gy-h-(h?0:Math.abs(Math.sin(now*9))*s*.035),s,k,h?{air:1,tilt:(p-.5)*.42}:{run:now*13})}
+  if(mode=='title'){const P=3.6,c=(now%P)/P,X=-s+(W+s*2)*c,L=u*.36,p=(X-fx)/L+.5,h=p>0&&p<1?4*p*(1-p)*s*.62:0,k=['cream','red','cream','stripe','cream','knit','cream','dot'][Math.floor(now/P)%8];shadow(X,h,s);fence();sheep(X,gy-h-(h?0:Math.abs(Math.sin(now*9))*s*.035),s,k,h?{air:1,tilt:(p-.5)*.42}:{run:now*13})}
   else{for(const q of herd)shadow(q.x,q.h,s*q.z);fence();
     for(const q of herd){q.x+=v*dt*(q.hit?.8:1);let o={};
       if(q.hit){const a=now-q.hit,p=a/.72;q.h=p<1?4*p*(1-p)*s*.85+q.h0*(1-p):Math.abs(Math.sin((a-.72)*6))*s*.07;o={rot:a*6.5,zz:1}}
